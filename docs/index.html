@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1458DD" />
+  <title>Cellio Consumer App — Interactive Mobile Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#EFF5FF;color:#172033;}</style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 gap-4">
+  <div class="max-w-md text-center space-y-1">
+    <div class="inline-flex px-3 py-1 rounded-full bg-[#FFF3D1] border border-[#F3DCA0] text-[11px] font-bold">Interactive Web Preview of Expo Native App</div>
+    <p class="text-xs text-[#475569]">Real source is React Native + Expo TypeScript (<a href="https://github.com/jayeshpariharr/cellio-consumer-app" class="text-[#1458DD] font-bold underline">GitHub Repo ↗</a>). Run <code>npx expo start</code> to build Android/iOS.</p>
+  </div>
+
+  <!-- Phone Frame -->
+  <div class="w-full max-w-[380px] h-[740px] rounded-[40px] border-[10px] border-[#15243B] bg-[#F8FAFD] shadow-2xl overflow-hidden flex flex-col">
+    <div class="bg-white border-b border-[#E2E8F0] px-4 py-3.5 flex items-center justify-between">
+      <div class="text-2xl font-extrabold tracking-tight text-[#1458DD]">cellio<span class="text-[#FFB800]">.</span></div>
+      <button id="zoneBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#EFF5FF] border border-[#DCE8FF] text-[11px] font-bold text-[#103FA3] cursor-pointer">GUNJAN, VAPI</button>
+    </div>
+
+    <div id="screenBody" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+    <nav id="mobTabs" class="bg-white border-t border-[#E2E8F0] grid grid-cols-5 h-16 px-1 text-[10px] font-bold"></nav>
+  </div>
+
+  <script>
+    const ZONES = ['GUNJAN, VAPI', 'CHALA, VAPI', 'GIDC, VAPI'];
+    let zIdx = 0;
+    let tab = 'home';
+    const LISTINGS = [
+      { title: 'Apple iPhone 16 (128GB Black)', meta: 'New • Partner • Gunjan', price: '₹71,900', stock: '1 available' },
+      { title: 'Samsung Galaxy S25 (256GB Silver)', meta: 'New • Partner • Gunjan', price: '₹78,990', stock: '2 available' },
+      { title: 'Apple iPhone 13 (128GB)', meta: 'RePick Everyday • Battery 84%', price: '₹27,500', stock: 'Inspect first' },
+    ];
+    function render() {
+      const b = document.getElementById('screenBody');
+      const hero = `<div class="rounded-[18px] bg-[#1458DD] p-4 text-white space-y-1"><div class="text-[10px] font-extrabold text-[#FFB800] uppercase tracking-wider">Local Electronics Marketplace</div><div class="text-lg font-extrabold leading-snug">Inspect at a nearby shop before paying.</div><div class="text-[11px] text-[#DCE8FF]">Demo preview • Area: ${ZONES[zIdx]}</div></div>`;
+      if (tab === 'home') {
+        b.innerHTML = hero + LISTINGS.map(i => `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-3.5 space-y-1"><div class="text-[11px] text-[#64748B]">${i.meta}</div><div class="text-sm font-bold">${i.title}</div><div class="flex items-center justify-between pt-1"><span class="text-base font-extrabold text-[#103FA3]">${i.price}</span><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#16865B] text-[10px] font-bold">${i.stock}</span></div></div>`).join('');
+      } else if (tab === 'repick') {
+        b.innerHTML = hero + `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-1.5"><div class="font-extrabold text-sm">RePick (Previously Owned)</div><p class="text-xs text-[#64748B]">Cosmetic condition (Pristine / Excellent / Everyday), battery health, bill &amp; repair history are listed separately.</p></div>`;
+      } else if (tab === 'sell') {
+        b.innerHTML = hero + `<div class="bg-[#FFF3D1] border border-[#F3DCA0] rounded-2xl p-4 space-y-1.5"><div class="font-extrabold text-sm">Sell &amp; Upgrade (Blind Bidding)</div><p class="text-xs text-[#172033]">Your mobile number stays private while KYB-verified shops bid on your device.</p></div>`;
+      } else if (tab === 'repair') {
+        b.innerHTML = hero + `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-1.5"><div class="font-extrabold text-sm">Repair Discovery (Private Calling)</div><p class="text-xs text-[#64748B]">Submit an issue to receive a proxy calling number &amp; shop location. Calls may be recorded.</p></div>`;
+      } else {
+        b.innerHTML = hero + `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-1.5"><div class="font-extrabold text-sm">My Reservations</div><p class="text-xs text-[#64748B]">Authoritative reservation status syncs directly with <code>cellio-backend</code> (/api/v1/b2c/reservations).</p></div>`;
+      }
+      document.getElementById('mobTabs').innerHTML = ['home','repick','sell','repair','bookings'].map(t =>
+        `<button type="button" data-t="${t}" class="flex items-center justify-center uppercase cursor-pointer ${tab === t ? 'text-[#1458DD] font-extrabold' : 'text-[#64748B]'}">${t}</button>`
+      ).join('');
+      document.querySelectorAll('[data-t]').forEach(el => el.onclick = () => { tab = el.dataset.t; render(); });
+    }
+    document.getElementById('zoneBtn').onclick = (e) => { zIdx = (zIdx + 1) % ZONES.length; e.target.textContent = ZONES[zIdx]; render(); };
+    render();
+  </script>
+</body>
+</html>
