@@ -1,0 +1,16 @@
+export const CellioColors = {
+  blue: '#1458DD',
+  blueDeep: '#103FA3',
+  blueSoft: '#DCE8FF',
+  blueLight: '#EFF5FF',
+  amber: '#FFB800',
+  amberSoft: '#FFF3D1',
+  navy: '#15243B',
+  bg: '#F8FAFD',
+  surface: '#FFFFFF',
+  ink: '#172033',
+  muted: '#64748B',
+  border: '#E2E8F0',
+  success: '#16865B',
+  error: '#C93636',
+} as const;
