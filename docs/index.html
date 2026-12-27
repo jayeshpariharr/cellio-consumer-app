@@ -4,58 +4,304 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1458DD" />
-  <title>Cellio Consumer App — Interactive Mobile Preview</title>
+  <title>Cellio — Consumer Mobile App (Interactive Prototype)</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <style>body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#EFF5FF;color:#172033;}</style>
+  <style>
+    body { margin: 0; font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: #EFF5FF; color: #172033; }
+    .no-sb::-webkit-scrollbar { display: none; }
+    .no-sb { scrollbar-width: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-4 gap-4">
-  <div class="max-w-md text-center space-y-1">
-    <div class="inline-flex px-3 py-1 rounded-full bg-[#FFF3D1] border border-[#F3DCA0] text-[11px] font-bold">Interactive Web Preview of Expo Native App</div>
-    <p class="text-xs text-[#475569]">Real source is React Native + Expo TypeScript (<a href="https://github.com/jayeshpariharr/cellio-consumer-app" class="text-[#1458DD] font-bold underline">GitHub Repo ↗</a>). Run <code>npx expo start</code> to build Android/iOS.</p>
+<body class="min-h-screen flex flex-col items-center justify-center sm:p-5 gap-3">
+  <div class="hidden sm:flex items-center gap-3 text-xs text-[#475569]">
+    <span class="px-2.5 py-1 rounded-full bg-[#FFF3D1] border border-[#F3DCA0] font-bold text-[#172033]">Cellio Consumer Mobile App • Interactive UI Preview</span>
+    <a href="https://github.com/jayeshpariharr/cellio-consumer-app" class="font-bold text-[#1458DD] hover:underline">Expo / RN Source ↗</a>
+    <a href="https://jayeshpariharr.github.io/local-electronics-prototype/" class="font-bold text-[#103FA3] hover:underline">Full Consumer Web ↗</a>
   </div>
 
-  <!-- Phone Frame -->
-  <div class="w-full max-w-[380px] h-[740px] rounded-[40px] border-[10px] border-[#15243B] bg-[#F8FAFD] shadow-2xl overflow-hidden flex flex-col">
-    <div class="bg-white border-b border-[#E2E8F0] px-4 py-3.5 flex items-center justify-between">
-      <div class="text-2xl font-extrabold tracking-tight text-[#1458DD]">cellio<span class="text-[#FFB800]">.</span></div>
-      <button id="zoneBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#EFF5FF] border border-[#DCE8FF] text-[11px] font-bold text-[#103FA3] cursor-pointer">GUNJAN, VAPI</button>
+  <!-- MOBILE APP FRAME (Full-screen on actual phones, 390px phone bezel on desktop) -->
+  <div class="w-full sm:w-[392px] h-screen sm:h-[810px] sm:rounded-[42px] sm:border-[10px] border-[#15243B] bg-[#F8FAFD] sm:shadow-2xl overflow-hidden flex flex-col relative">
+    <!-- Top App Header -->
+    <header class="bg-white border-b border-[#E2E8F0] px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <div class="text-2xl font-extrabold tracking-tight text-[#1458DD] leading-none">cellio<span class="text-[#FFB800]">.</span></div>
+      </div>
+      <select id="areaSel" aria-label="Area" class="h-8 px-2.5 rounded-xl bg-[#EFF5FF] border border-[#DCE8FF] text-[11px] font-bold text-[#103FA3] cursor-pointer">
+        <option value="gunjan">Gunjan, Vapi</option>
+        <option value="chala">Chala, Vapi</option>
+        <option value="gidc">GIDC, Vapi</option>
+        <option value="daman">Daman</option>
+        <option value="silvassa">Silvassa</option>
+      </select>
+    </header>
+
+    <!-- Main Scrollable App Body -->
+    <main id="appBody" class="flex-1 overflow-y-auto no-sb p-3.5 space-y-4 pb-6"></main>
+
+    <!-- Bottom Native Tab Bar -->
+    <nav id="bottomNav" class="bg-white border-t border-[#E2E8F0] grid grid-cols-5 h-16 shrink-0 text-[10px] font-bold"></nav>
+
+    <!-- Product Detail / Inspection Bottom Sheet -->
+    <div id="detailSheet" class="hidden absolute inset-0 z-40 bg-slate-950/60 flex items-end">
+      <div class="bg-white w-full max-h-[88%] rounded-t-3xl p-4 overflow-y-auto no-sb space-y-3 shadow-2xl" id="sheetContent"></div>
     </div>
 
-    <div id="screenBody" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-
-    <nav id="mobTabs" class="bg-white border-t border-[#E2E8F0] grid grid-cols-5 h-16 px-1 text-[10px] font-bold"></nav>
+    <!-- App Toast -->
+    <div id="toast" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-50 w-[88%] bg-[#15243B] text-white text-[11px] font-bold px-3.5 py-2.5 rounded-xl text-center shadow-xl"></div>
   </div>
 
   <script>
-    const ZONES = ['GUNJAN, VAPI', 'CHALA, VAPI', 'GIDC, VAPI'];
-    let zIdx = 0;
-    let tab = 'home';
-    const LISTINGS = [
-      { title: 'Apple iPhone 16 (128GB Black)', meta: 'New • Partner • Gunjan', price: '₹71,900', stock: '1 available' },
-      { title: 'Samsung Galaxy S25 (256GB Silver)', meta: 'New • Partner • Gunjan', price: '₹78,990', stock: '2 available' },
-      { title: 'Apple iPhone 13 (128GB)', meta: 'RePick Everyday • Battery 84%', price: '₹27,500', stock: 'Inspect first' },
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const inr = n => '₹' + Number(n).toLocaleString('en-IN');
+
+    const PRODUCTS = [
+      { id: 'n1', kind: 'new', brand: 'Apple', name: 'Apple iPhone 16', spec: '128GB • A18 • 48MP', price: 71900, seg: '50k+', area: 'gunjan', img: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16.jpg', display: '6.1" OLED', chip: 'Apple A18', bat: '3561 mAh' },
+      { id: 'n2', kind: 'new', brand: 'Samsung', name: 'Samsung Galaxy S25', spec: '256GB • Snapdragon 8 Elite', price: 78990, seg: '50k+', area: 'chala', img: 'https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s25-sm-s931.jpg', display: '6.2" AMOLED 120Hz', chip: 'SD 8 Elite', bat: '4000 mAh' },
+      { id: 'n3', kind: 'new', brand: 'iQOO', name: 'iQOO 15 5G', spec: '12/256GB • Gaming Flagship', price: 68990, seg: '50k+', area: 'gunjan', img: 'https://fdn2.gsmarena.com/vv/bigpic/vivo-iqoo-15.jpg', display: '6.82" LTPO OLED', chip: 'SD 8 Elite', bat: '6000 mAh' },
+      { id: 'n4', kind: 'new', brand: 'OnePlus', name: 'OnePlus 13', spec: '12/256GB • Hasselblad', price: 69999, seg: '50k+', area: 'gidc', img: 'https://fdn2.gsmarena.com/vv/bigpic/oneplus-13.jpg', display: '6.82" AMOLED', chip: 'SD 8 Elite', bat: '6000 mAh' },
+      { id: 'n5', kind: 'new', brand: 'Motorola', name: 'Moto G86 Power', spec: '8/128GB • Big Battery', price: 17499, seg: '15-25k', area: 'gunjan', img: 'https://fdn2.gsmarena.com/vv/bigpic/motorola-moto-g85.jpg', display: '6.67" pOLED 120Hz', chip: 'Dimensity 7300', bat: '6000 mAh' },
+      { id: 'n6', kind: 'new', brand: 'Vivo', name: 'iQOO Z9x / Budget 5G', spec: '6/128GB • Everyday 5G', price: 12998, seg: 'under-15k', area: 'chala', img: 'https://fdn2.gsmarena.com/vv/bigpic/vivo-iqoo-13.jpg', display: '6.72" FHD+ 120Hz', chip: 'SD 6 Gen 1', bat: '6000 mAh' },
+      { id: 'n7', kind: 'acc', brand: 'OnePlus', name: 'OnePlus Nord Buds 3', spec: 'ANC • 43hr Playback', price: 2299, seg: 'under-15k', area: 'gidc', img: 'https://image01-in.oneplus.net/media/202409/02/94234eb859fb2c66e39137e1d000eb89.png?x-amz-process=image/format,webp/quality,Q_80', display: 'Audio', chip: 'ANC Bluetooth 5.4', bat: '43 hrs' },
+      { id: 'n8', kind: 'acc', brand: 'OnePlus', name: '65W GaN Fast Charger', spec: 'Dual USB-C • Phone + Laptop', price: 1499, seg: 'under-15k', area: 'gunjan', img: 'https://image01-in.oneplus.net/media/202605/09/964bfb5c99da7adf3389a342a4f2db6a.png', display: 'Accessory', chip: '65W PD', bat: '—' },
+      { id: 'n9', kind: 'lap', brand: 'Apple', name: 'MacBook Air 13" M2', spec: '8GB / 256GB SSD', price: 79900, seg: '50k+', area: 'chala', img: 'https://cdsassets.apple.com/live/SZLF0YNV/images/sp/111867_SP869-2022-macbook-air-m2-colors.png', display: '13.6" Liquid Retina', chip: 'Apple M2', bat: '18 hrs' },
+      { id: 'n10', kind: 'tab', brand: 'Apple', name: 'Apple iPad Air 11" M2', spec: '128GB Wi-Fi • USB-C', price: 57900, seg: '50k+', area: 'gunjan', img: 'https://cdsassets.apple.com/live/7WUAS350/images/tech-specs/ipad-air-11-inch-m2.png', display: '11" Liquid Retina', chip: 'Apple M2', bat: '10 hrs' },
     ];
-    function render() {
-      const b = document.getElementById('screenBody');
-      const hero = `<div class="rounded-[18px] bg-[#1458DD] p-4 text-white space-y-1"><div class="text-[10px] font-extrabold text-[#FFB800] uppercase tracking-wider">Local Electronics Marketplace</div><div class="text-lg font-extrabold leading-snug">Inspect at a nearby shop before paying.</div><div class="text-[11px] text-[#DCE8FF]">Demo preview • Area: ${ZONES[zIdx]}</div></div>`;
-      if (tab === 'home') {
-        b.innerHTML = hero + LISTINGS.map(i => `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-3.5 space-y-1"><div class="text-[11px] text-[#64748B]">${i.meta}</div><div class="text-sm font-bold">${i.title}</div><div class="flex items-center justify-between pt-1"><span class="text-base font-extrabold text-[#103FA3]">${i.price}</span><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#16865B] text-[10px] font-bold">${i.stock}</span></div></div>`).join('');
-      } else if (tab === 'repick') {
-        b.innerHTML = hero + `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-1.5"><div class="font-extrabold text-sm">RePick (Previously Owned)</div><p class="text-xs text-[#64748B]">Cosmetic condition (Pristine / Excellent / Everyday), battery health, bill &amp; repair history are listed separately.</p></div>`;
-      } else if (tab === 'sell') {
-        b.innerHTML = hero + `<div class="bg-[#FFF3D1] border border-[#F3DCA0] rounded-2xl p-4 space-y-1.5"><div class="font-extrabold text-sm">Sell &amp; Upgrade (Blind Bidding)</div><p class="text-xs text-[#172033]">Your mobile number stays private while KYB-verified shops bid on your device.</p></div>`;
-      } else if (tab === 'repair') {
-        b.innerHTML = hero + `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-1.5"><div class="font-extrabold text-sm">Repair Discovery (Private Calling)</div><p class="text-xs text-[#64748B]">Submit an issue to receive a proxy calling number &amp; shop location. Calls may be recorded.</p></div>`;
-      } else {
-        b.innerHTML = hero + `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-1.5"><div class="font-extrabold text-sm">My Reservations</div><p class="text-xs text-[#64748B]">Authoritative reservation status syncs directly with <code>cellio-backend</code> (/api/v1/b2c/reservations).</p></div>`;
-      }
-      document.getElementById('mobTabs').innerHTML = ['home','repick','sell','repair','bookings'].map(t =>
-        `<button type="button" data-t="${t}" class="flex items-center justify-center uppercase cursor-pointer ${tab === t ? 'text-[#1458DD] font-extrabold' : 'text-[#64748B]'}">${t}</button>`
-      ).join('');
-      document.querySelectorAll('[data-t]').forEach(el => el.onclick = () => { tab = el.dataset.t; render(); });
+
+    const REPICK = [
+      { id: 'r1', kind: 'repick', brand: 'Apple', name: 'Apple iPhone 13', spec: '128GB • GST Bill', price: 27500, mrp: 59900, grade: 'Everyday', batPct: '84%', bill: 'GST Bill', repair: 'Confirm at shop', area: 'gunjan', img: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-13.jpg' },
+      { id: 'r2', kind: 'repick', brand: 'Apple', name: 'Apple iPhone 15', spec: '128GB • Pink • Clean', price: 42499, mrp: 79900, grade: 'Excellent', batPct: '92%', bill: 'Original Bill', repair: 'Never opened', area: 'chala', img: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15.jpg' },
+      { id: 'r3', kind: 'repick', brand: 'Samsung', name: 'Galaxy S24 Ultra 5G', spec: '256GB • S-Pen Ready', price: 64900, mrp: 129999, grade: 'Pristine', batPct: '95%', bill: 'Confirm bill', repair: 'Confirm at shop', area: 'chala', img: 'https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s24-ultra-5g-sm-s928.jpg' },
+      { id: 'r4', kind: 'repick', brand: 'Google', name: 'Google Pixel 8 Pro', spec: '128GB • Obsidian', price: 43900, mrp: 105599, grade: 'Excellent', batPct: '90%', bill: 'Original Bill', repair: 'Original display', area: 'gidc', img: 'https://fdn2.gsmarena.com/vv/bigpic/google-pixel-8-pro.jpg' },
+      { id: 'r5', kind: 'repick', brand: 'Apple', name: 'iPhone 14 (RePick)', spec: '128GB • Midnight', price: 34500, mrp: 69900, grade: 'Excellent', batPct: '88%', bill: 'GST Bill', repair: 'Confirm at shop', area: 'gunjan', img: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-14.jpg' },
+      { id: 'r6', kind: 'repick', brand: 'Sony', name: 'Sony WH-1000XM4', spec: 'Over-ear ANC • Pouch', price: 12900, mrp: 29990, grade: 'Excellent', batPct: 'Strong', bill: 'Confirm bill', repair: 'Clean cushions', area: 'gidc', img: 'https://www.sony.co.in/image/aecb44d1ed9d12d83c2736daa1786b75?fmt=png-alpha&wid=1578&hei=1050&bgcolor=F6F9FF' },
+    ];
+
+    const TECHS = [
+      { id: 'TECH-201', area: 'Gunjan (1–3 km)', skills: 'Display, Battery, Face ID', price: 'From ₹499' },
+      { id: 'TECH-202', area: 'Chala (1–4 km)', skills: 'Charging Port, Mic, Speaker', price: 'From ₹399' },
+      { id: 'TECH-203', area: 'GIDC (2–4 km)', skills: 'Water Damage & Motherboard', price: 'Checkup ₹199' },
+    ];
+
+    let state = {
+      tab: 'home', area: 'gunjan', q: '', budget: 'all', cat: 'all',
+      likes: [], cart: [], holds: [], bagTab: 'holds',
+      sellModel: 'Motorola G86 Power', sellPrice: 17000, sellAge: 11, sellCond: 'pristine', sellBill: true, sellDone: false,
+      unlockedTech: null,
+    };
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
     }
-    document.getElementById('zoneBtn').onclick = (e) => { zIdx = (zIdx + 1) % ZONES.length; e.target.textContent = ZONES[zIdx]; render(); };
+
+    function openSheet(item, isRepick) {
+      const liked = state.likes.some(x => x.id === item.id);
+      const disc = isRepick && item.mrp ? Math.round(((item.mrp - item.price) / item.mrp) * 100) : 0;
+      document.getElementById('sheetContent').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full ${isRepick ? 'bg-[#FFF3D1] border border-[#F3DCA0] text-[#172033]' : 'bg-[#EFF5FF] text-[#1458DD]'} text-[10px] font-bold">${isRepick ? 'RePick • ' + esc(item.grade) : 'New • Ref. Photo'}</span>
+          <button id="closeSheet" type="button" class="px-3 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-bold cursor-pointer">Close</button>
+        </div>
+        <div class="h-48 bg-[#F8FAFD] rounded-2xl border border-[#E2E8F0] p-4 flex items-center justify-center">
+          <img referrerpolicy="no-referrer" src="${esc(item.img)}" alt="${esc(item.name)}" class="max-h-full max-w-full object-contain" />
+        </div>
+        <div>
+          <div class="text-base font-extrabold">${esc(item.name)}</div>
+          <div class="text-xs text-[#64748B]">${esc(item.spec)} • ${esc(item.area.toUpperCase())} Belt</div>
+          <div class="flex items-baseline gap-2 mt-1.5">
+            <span class="text-2xl font-extrabold text-[#103FA3] tabular">${inr(item.price)}</span>
+            ${disc ? `<span class="text-xs line-through text-[#64748B]">${inr(item.mrp)}</span><span class="text-xs font-bold text-[#C93636]">-${disc}%</span>` : ''}
+          </div>
+          <div class="text-[11px] text-[#475569]">Estimated price — inspect &amp; confirm GST bill at shop.</div>
+        </div>
+        ${isRepick ? `<div class="grid grid-cols-2 gap-2 text-[11px] bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-3">
+          <div><span class="text-[#64748B]">Cosmetic:</span> <strong>${esc(item.grade)}</strong></div>
+          <div><span class="text-[#64748B]">Battery:</span> <strong>${esc(item.batPct)}</strong></div>
+          <div><span class="text-[#64748B]">Bill:</span> <strong>${esc(item.bill)}</strong></div>
+          <div><span class="text-[#64748B]">History:</span> <strong>${esc(item.repair)}</strong></div>
+        </div>` : `<div class="grid grid-cols-3 gap-2 text-[11px] bg-[#F8FAFD] border border-[#E2E8F0] rounded-xl p-3 text-center">
+          <div><div class="text-[#64748B]">Display</div><div class="font-bold mt-0.5">${esc(item.display)}</div></div>
+          <div><div class="text-[#64748B]">Processor</div><div class="font-bold mt-0.5">${esc(item.chip)}</div></div>
+          <div><div class="text-[#64748B]">Battery</div><div class="font-bold mt-0.5">${esc(item.bat)}</div></div>
+        </div>`}
+        <div class="grid grid-cols-2 gap-2">
+          <button id="sheetLike" type="button" class="min-h-[42px] rounded-xl border text-xs font-extrabold cursor-pointer ${liked ? 'bg-[#FEF2F2] border-[#FCA5A5] text-[#C93636]' : 'border-[#CBD5E1] text-[#172033]'}">${liked ? '♥ Liked' : '♡ Like'}</button>
+          <button id="sheetCart" type="button" class="min-h-[42px] rounded-xl bg-[#EFF5FF] border border-[#DCE8FF] text-[#103FA3] text-xs font-extrabold cursor-pointer">Add to Cart</button>
+        </div>
+        <button id="sheetReserve" type="button" class="w-full min-h-[46px] rounded-xl bg-[#1458DD] text-white text-xs font-extrabold cursor-pointer">Reserve to Inspect (₹0 Now)</button>
+        <div class="text-[10px] text-[#64748B] text-center">Free demo hold • Shop confirms stock • Cancel anytime • Pay only after inspection</div>
+      `;
+      document.getElementById('detailSheet').classList.remove('hidden');
+      document.getElementById('closeSheet').onclick = () => document.getElementById('detailSheet').classList.add('hidden');
+      document.getElementById('sheetLike').onclick = () => {
+        if (state.likes.some(x => x.id === item.id)) { state.likes = state.likes.filter(x => x.id !== item.id); toast('Removed from Liked'); }
+        else { state.likes.unshift(item); toast('Saved to Liked!'); }
+        openSheet(item, isRepick); renderNav();
+      };
+      document.getElementById('sheetCart').onclick = () => {
+        if (!state.cart.some(x => x.id === item.id)) state.cart.unshift(item);
+        toast('Added to Cart!'); renderNav();
+      };
+      document.getElementById('sheetReserve').onclick = () => {
+        const code = 'VM-' + Math.floor(1000 + Math.random() * 8999);
+        state.holds.unshift({ code, name: item.name, price: item.price, area: item.area.toUpperCase(), status: 'Demo — Awaiting Shop Confirm' });
+        document.getElementById('detailSheet').classList.add('hidden');
+        state.tab = 'bookings'; state.bagTab = 'holds'; render();
+        toast(`Reserved ${code}! No payment charged.`);
+      };
+    }
+
+    function cardHtml(item, isRepick) {
+      const disc = isRepick && item.mrp ? Math.round(((item.mrp - item.price) / item.mrp) * 100) : 0;
+      return `<article data-open="${item.id}" data-rp="${isRepick ? '1' : '0'}" class="bg-white border border-[#E2E8F0] rounded-2xl p-2.5 flex flex-col gap-2 cursor-pointer active:scale-[0.98] transition-transform">
+        <div class="h-32 bg-[#F8FAFD] rounded-xl p-2 flex items-center justify-center relative overflow-hidden">
+          ${isRepick ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[9px] font-bold">${esc(item.grade)}</span>` : ''}
+          ${disc ? `<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#C93636] text-white text-[9px] font-bold">-${disc}%</span>` : ''}
+          <img referrerpolicy="no-referrer" loading="lazy" src="${esc(item.img)}" alt="${esc(item.name)}" class="max-h-full max-w-full object-contain" />
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold truncate">${esc(item.name)}</div>
+          <div class="text-[10px] text-[#64748B] truncate">${esc(item.spec)}</div>
+        </div>
+        <div class="pt-1 border-t border-[#F1F5F9] flex items-center justify-between">
+          <span class="text-sm font-extrabold text-[#103FA3] tabular">${inr(item.price)}</span>
+          <span class="text-[10px] font-bold text-[#64748B] uppercase">${esc(item.area)}</span>
+        </div>
+      </article>`;
+    }
+
+    function calcSellEst() {
+      const base = Number(state.sellPrice) || 15000;
+      const ageFactor = Math.max(0.35, 1 - (Number(state.sellAge) || 0) * 0.032);
+      const condFactor = state.sellCond === 'pristine' ? 0.94 : state.sellCond === 'excellent' ? 0.85 : 0.72;
+      const billBonus = state.sellBill ? 0.06 : -0.05;
+      return Math.max(1500, Math.round((base * ageFactor * condFactor * (1 + billBonus)) / 100) * 100);
+    }
+
+    function render() {
+      const body = document.getElementById('appBody');
+      if (state.tab === 'home') {
+        const ql = state.q.toLowerCase().trim();
+        const filtered = PRODUCTS.filter(p =>
+          (!ql || (p.name + ' ' + p.brand + ' ' + p.spec).toLowerCase().includes(ql)) &&
+          (state.cat === 'all' || p.kind === state.cat) &&
+          (state.budget === 'all' || p.seg === state.budget)
+        );
+        body.innerHTML = `
+          <input id="mobSearch" type="search" value="${esc(state.q)}" placeholder="Search iPhone, S25, Moto, earbuds..." class="w-full h-11 px-3.5 rounded-2xl bg-white border border-[#E2E8F0] text-sm font-medium focus:outline-none focus:border-[#1458DD]" />
+          <div class="rounded-[18px] bg-gradient-to-br from-[#103FA3] to-[#1458DD] p-4 text-white flex items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded-full bg-[#FFB800] text-[#172033] text-[9px] font-extrabold uppercase">Local Pickup</span>
+              <div class="text-base font-extrabold leading-snug">Find it nearby. Inspect before paying.</div>
+              <div class="text-[11px] text-[#DCE8FF]">New &amp; RePick stock across Vapi shops</div>
+            </div>
+            <div class="w-16 h-20 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center"><img referrerpolicy="no-referrer" src="https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16.jpg" class="max-h-full max-w-full object-contain" /></div>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-sb text-[11px] font-bold">
+            ${[['all','All'],['new','Phones'],['acc','Audio/Acc'],['lap','Laptops'],['tab','Tablets']].map(([k,l]) => `<button data-cat="${k}" class="px-3 py-1.5 rounded-full shrink-0 border cursor-pointer ${state.cat === k ? 'bg-[#1458DD] text-white border-[#1458DD]' : 'bg-white text-[#475569] border-[#E2E8F0]'}">${l}</button>`).join('')}
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-sb text-[10px] font-bold">
+            ${[['all','Any Budget'],['under-15k','Under ₹15k'],['15-25k','₹15k–₹25k'],['50k+','₹50k+']].map(([k,l]) => `<button data-bud="${k}" class="px-2.5 py-1 rounded-lg shrink-0 border cursor-pointer ${state.budget === k ? 'bg-[#15243B] text-white border-[#15243B]' : 'bg-[#EFF5FF] text-[#103FA3] border-[#DCE8FF]'}">${l}</button>`).join('')}
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">${filtered.map(p => cardHtml(p, false)).join('') || `<div class="col-span-2 bg-white rounded-2xl p-6 text-center text-xs text-[#64748B]">No matches found.</div>`}</div>
+        `;
+        document.getElementById('mobSearch').oninput = e => { state.q = e.target.value; render(); };
+        body.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { state.cat = b.dataset.cat; render(); });
+        body.querySelectorAll('[data-bud]').forEach(b => b.onclick = () => { state.budget = b.dataset.bud; render(); });
+      } else if (state.tab === 'repick') {
+        body.innerHTML = `
+          <div class="rounded-2xl bg-[#EFF5FF] border border-[#DCE8FF] p-3.5 space-y-0.5">
+            <div class="text-sm font-extrabold text-[#103FA3]">RePick Phones &amp; Devices</div>
+            <div class="text-[11px] text-[#475569]">Previously owned • Inspect battery, bill &amp; display live before paying.</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">${REPICK.map(r => cardHtml(r, true)).join('')}</div>
+        `;
+      } else if (state.tab === 'sell') {
+        const est = calcSellEst();
+        body.innerHTML = `
+          <div class="rounded-2xl bg-[#FFF3D1] border border-[#F3DCA0] p-4 space-y-1">
+            <div class="text-sm font-extrabold">Check Your Phone's Value</div>
+            <div class="text-[11px] text-[#475569]">Get an estimated price &amp; compare private Shop Offers (zero phone leaks).</div>
+          </div>
+          <div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-3 text-xs">
+            <label class="block space-y-1"><span class="font-bold">Phone Model</span><input id="sModel" value="${esc(state.sellModel)}" class="w-full h-10 px-3 rounded-xl border border-[#CBD5E1] font-semibold" /></label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block space-y-1"><span class="font-bold">Purchase Price (₹)</span><input id="sPrice" type="number" value="${state.sellPrice}" class="w-full h-10 px-3 rounded-xl border border-[#CBD5E1] font-bold tabular" /></label>
+              <label class="block space-y-1"><span class="font-bold">Age (Months)</span><input id="sAge" type="number" min="0" max="60" value="${state.sellAge}" class="w-full h-10 px-3 rounded-xl border border-[#CBD5E1] font-bold tabular" /></label>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">${[['pristine','Pristine'],['excellent','Excellent'],['everyday','Everyday']].map(([k,l]) => `<button data-sc="${k}" class="min-h-[36px] rounded-xl border font-bold cursor-pointer ${state.sellCond === k ? 'bg-[#1458DD] text-white border-[#1458DD]' : 'bg-[#F8FAFD] border-[#E2E8F0]'}">${l}</button>`).join('')}</div>
+            <label class="flex items-center gap-2 font-semibold"><input id="sBill" type="checkbox" ${state.sellBill ? 'checked' : ''} class="w-4 h-4 accent-[#1458DD]" /> Original GST bill available</label>
+            <div class="rounded-xl bg-[#EFF5FF] border border-[#DCE8FF] p-3 text-center">
+              <div class="text-[10px] font-bold uppercase text-[#103FA3]">Estimated Value (Rule-Based Demo)</div>
+              <div class="text-2xl font-extrabold text-[#172033] tabular">${inr(est)}</div>
+            </div>
+            <button id="getBidsBtn" type="button" class="w-full min-h-[44px] rounded-xl bg-[#15243B] text-white font-extrabold cursor-pointer">See Private Shop Offers</button>
+          </div>
+          ${state.sellDone ? `<div class="space-y-2">
+            ${[['Gunjan Mobile Zone', est + 400], ['Chala Tech Point', est + 100], ['GIDC Telecom Hub', est - 200]].map(([s, amt]) => `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-3 flex items-center justify-between"><div><div class="text-xs font-extrabold">${s}</div><div class="text-[10px] text-[#64748B]">Demo Bidder • Phone stays private</div></div><button data-acc="${s}:${amt}" class="px-3 py-1.5 rounded-xl bg-[#1458DD] text-white text-[11px] font-bold cursor-pointer">Accept ${inr(amt)}</button></div>`).join('')}
+          </div>` : ''}
+        `;
+        document.getElementById('sModel').oninput = e => state.sellModel = e.target.value;
+        document.getElementById('sPrice').onchange = e => { state.sellPrice = e.target.value; render(); };
+        document.getElementById('sAge').onchange = e => { state.sellAge = e.target.value; render(); };
+        document.getElementById('sBill').onchange = e => { state.sellBill = e.target.checked; render(); };
+        body.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { state.sellCond = b.dataset.sc; render(); });
+        document.getElementById('getBidsBtn').onclick = () => { state.sellDone = true; render(); toast('3 Shop Offers loaded (Demo)'); };
+        body.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
+          const [shop, amt] = b.dataset.acc.split(':');
+          state.holds.unshift({ code: 'SELL-' + Math.floor(100 + Math.random() * 899), name: `${state.sellModel} (Offer: ${shop})`, price: Number(amt), area: state.area.toUpperCase(), status: 'Offer Accepted (Demo)' });
+          state.tab = 'bookings'; render(); toast(`Offer accepted with ${shop}!`);
+        });
+      } else if (state.tab === 'repair') {
+        body.innerHTML = `
+          <div class="rounded-2xl bg-[#EFF5FF] border border-[#DCE8FF] p-4 space-y-1">
+            <div class="text-sm font-extrabold text-[#103FA3]">Phone Repair • Private Calling</div>
+            <div class="text-[11px] text-[#475569]">Raise a request first to unlock a masked calling number (calls may be recorded for safety).</div>
+          </div>
+          ${TECHS.map(t => `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-2">
+            <div class="flex items-start justify-between"><div><div class="text-xs font-extrabold">Listed Technician ${t.id}</div><div class="text-[11px] text-[#64748B]">${t.area} • ${t.skills}</div></div><span class="text-xs font-extrabold text-[#16865B]">${t.price}</span></div>
+            ${state.unlockedTech === t.id ? `<div class="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-2.5 text-[11px] font-bold text-[#16865B]">Private Call (Demo): +91 80-4710-4821 • Confirm fee before repair</div>` : `<button data-req="${t.id}" class="w-full min-h-[38px] rounded-xl bg-[#1458DD] text-white text-xs font-bold cursor-pointer">Request Repair &amp; Unlock Call</button>`}
+          </div>`).join('')}
+        `;
+        body.querySelectorAll('[data-req]').forEach(b => b.onclick = () => { state.unlockedTech = b.dataset.req; render(); toast('Private calling number unlocked (demo)!'); });
+      } else {
+        body.innerHTML = `
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-bold">
+            ${[['holds',`Holds (${state.holds.length})`],['cart',`Cart (${state.cart.length})`],['likes',`Liked (${state.likes.length})`]].map(([k,l]) => `<button data-bt="${k}" class="min-h-[36px] rounded-xl border cursor-pointer ${state.bagTab === k ? 'bg-[#1458DD] text-white border-[#1458DD]' : 'bg-white border-[#E2E8F0]'}">${l}</button>`).join('')}
+          </div>
+          ${state.bagTab === 'holds' ? (state.holds.length ? state.holds.map(h => `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-3.5 space-y-1 text-xs"><div class="flex justify-between font-extrabold"><span>${esc(h.code)}</span><span class="text-[#1458DD]">${inr(h.price)}</span></div><div class="font-semibold">${esc(h.name)}</div><div class="text-[11px] text-[#64748B]">${esc(h.status)}</div></div>`).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-[#64748B]">No reservations yet. Tap any phone to reserve!</div>`) : ''}
+          ${state.bagTab === 'cart' ? (state.cart.length ? state.cart.map(c => `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-3 flex items-center gap-3 text-xs"><img src="${esc(c.img)}" class="w-12 h-12 object-contain" /><div class="min-w-0 flex-1"><div class="font-bold truncate">${esc(c.name)}</div><div class="font-extrabold text-[#103FA3]">${inr(c.price)}</div></div></div>`).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-[#64748B]">Cart is empty.</div>`) : ''}
+          ${state.bagTab === 'likes' ? (state.likes.length ? state.likes.map(l => `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-3 flex items-center gap-3 text-xs"><img src="${esc(l.img)}" class="w-12 h-12 object-contain" /><div class="min-w-0 flex-1"><div class="font-bold truncate">${esc(l.name)}</div><div class="font-extrabold text-[#103FA3]">${inr(l.price)}</div></div></div>`).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-[#64748B]">No liked phones yet.</div>`) : ''}
+        `;
+        body.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { state.bagTab = b.dataset.bt; render(); });
+      }
+      body.querySelectorAll('[data-open]').forEach(el => el.onclick = () => {
+        const isRp = el.dataset.rp === '1';
+        const item = (isRp ? REPICK : PRODUCTS).find(x => x.id === el.dataset.open);
+        if (item) openSheet(item, isRp);
+      });
+      renderNav();
+    }
+
+    function renderNav() {
+      const badge = state.holds.length + state.cart.length;
+      const items = [
+        ['home', 'Home', '🏠'],
+        ['repick', 'RePick', '♻️'],
+        ['sell', 'Sell', '💰'],
+        ['repair', 'Repair', '🔧'],
+        ['bookings', badge ? `Bag (${badge})` : 'Bag', '🛍️'],
+      ];
+      document.getElementById('bottomNav').innerHTML = items.map(([k, l, ic]) =>
+        `<button type="button" data-nt="${k}" class="flex flex-col items-center justify-center gap-0.5 cursor-pointer ${state.tab === k ? 'text-[#1458DD] font-extrabold' : 'text-[#64748B]'}"><span class="text-base leading-none">${ic}</span><span>${l}</span></button>`
+      ).join('');
+      document.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { state.tab = b.dataset.nt; render(); });
+    }
+
+    document.getElementById('areaSel').onchange = e => { state.area = e.target.value; toast(`Area switched to ${e.target.options[e.target.selectedIndex].text}`); render(); };
     render();
   </script>
 </body>
