@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1458DD" />
+  <title>Cellio — Consumer Mobile App</title>
+  <link rel="icon" type="image/png" href="./assets/Cellio_Symbol_Transparent.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { margin: 0; font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: #0F172A; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:p-4">
+  <!-- App Shell: edge-to-edge on mobile, realistic phone frame on desktop -->
+  <div id="phoneShell" class="w-full sm:max-w-[412px] h-screen sm:h-[852px] sm:rounded-[40px] sm:border-[8px] sm:border-[#1E293B] bg-[#F8FAFD] flex flex-col overflow-hidden shadow-2xl relative">
+    <!-- Top App Header -->
+    <header class="bg-white border-b border-[#E2E8F0] px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <img src="./assets/Cellio_Logo_Transparent.png" alt="cellio" class="h-7 w-auto object-contain" />
+      <button id="zoneBtn" type="button" class="px-2.5 py-1 rounded-full bg-[#EFF5FF] text-[#103FA3] text-[11px] font-bold cursor-pointer">📍 Gunjan, Vapi</button>
+    </header>
+
+    <!-- Search Bar -->
+    <div id="searchBarWrap" class="bg-white px-3.5 py-2 border-b border-[#EEF2F6] shrink-0">
+      <input id="searchInput" type="search" placeholder="Search Pixel, iPhone, iQOO, Moto, RePick..." class="w-full h-10 px-3.5 rounded-xl bg-[#F1F5F9] text-xs font-semibold text-[#172033] outline-none focus:ring-2 focus:ring-[#1458DD]" />
+    </div>
+
+    <!-- Scrollable Body -->
+    <main id="appBody" class="flex-1 overflow-y-auto no-scrollbar p-3.5 space-y-3.5 pb-6"></main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav id="bottomNav" class="bg-white border-t border-[#E2E8F0] grid grid-cols-5 py-2 shrink-0 text-[10px] font-bold"></nav>
+
+    <!-- Slide-up Multi-Merchant PDP Sheet -->
+    <div id="pdpSheet" class="hidden absolute inset-0 z-30 bg-[#F8FAFD] flex flex-col">
+      <div class="bg-white border-b border-[#E2E8F0] px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <button id="pdpBack" type="button" class="text-xs font-extrabold text-[#1458DD] cursor-pointer">← Back</button>
+        <div id="pdpHeadTitle" class="text-sm font-extrabold text-[#172033] truncate"></div>
+        <span class="w-10"></span>
+      </div>
+      <div id="pdpContent" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3.5"></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden absolute bottom-16 left-4 right-4 z-40 rounded-xl bg-[#15243B] text-white text-xs font-bold px-3.5 py-2.5 text-center shadow-xl"></div>
+  </div>
+
+  <script>
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const inr = n => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+
+    const ZONES = ['Gunjan, Vapi', 'Heena Arcade, Vapi', 'Char Rasta, Vapi', 'Chala, Vapi', 'GIDC, Vapi', 'Daman', 'Silvassa'];
+    let zoneIdx = 0;
+    let tab = 'home';
+    let query = '';
+    let orders = [];
+    let selectedProd = null;
+    let pref = 'recommended';
+    let rotTurn = 0;
+
+    const PRODUCTS = [
+      { id: 'pixel-10a', brand: 'Google', name: 'Google Pixel 10A', variant: '8/128GB • Obsidian', price: 42999, cat: 'new', img: 'https://fdn2.gsmarena.com/vv/bigpic/google-pixel-9a.jpg', shops: 30, highlights: ['OLED 120Hz', '48MP OIS', '5100mAh'] },
+      { id: 'iqoo-15', brand: 'iQOO', name: 'iQOO 15', variant: '12/256GB • Alpha', price: 67990, cat: 'new', img: 'https://fdn2.gsmarena.com/vv/bigpic/vivo-iqoo-15.jpg', shops: 30, highlights: ['144Hz Gaming', '120W Charge', '50MP OIS'] },
+      { id: 'iphone-16', brand: 'Apple', name: 'iPhone 16', variant: '128GB • Black', price: 71900, cat: 'new', img: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16.jpg', shops: 18, highlights: ['A18 Chip', '48MP Fusion', 'USB-C'] },
+      { id: 'moto-g86', brand: 'Motorola', name: 'Moto G86 Power', variant: '8/128GB • Blue', price: 17274, cat: 'new', img: 'https://fdn2.gsmarena.com/vv/bigpic/motorola-moto-g85.jpg', shops: 24, highlights: ['Big Battery', '120Hz pOLED', '5G'] },
+      { id: 'repick-ip13', brand: 'Apple', name: 'iPhone 13', variant: '128GB • Midnight', price: 27500, cat: 'repick', cond: 'Everyday', battery: '84%', img: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-13.jpg', shops: 1, highlights: ['Bill Ready', 'Bat 84%', 'Inspect Live'] },
+      { id: 'repick-s24u', brand: 'Samsung', name: 'Galaxy S24 Ultra', variant: '12/256GB • Titanium', price: 68900, cat: 'repick', cond: 'Pristine', battery: '94%', img: 'https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s24-ultra-5g-sm-s928-stylus.jpg', shops: 1, highlights: ['S-Pen', 'Box + Bill', 'Bat 94%'] },
+    ];
+
+    const MERCHANTS = [
+      ['Gunjan Mobile Hub', 'Gunjan', 1.1, 0, 'Back Cover + 9H Glass', 699, 28, '1 Year Brand Warranty'],
+      ['GIDC Gadget House', 'GIDC', 2.9, -400, '9H Glass', 299, 42, '1 Year Brand Warranty'],
+      ['Heena Telecom Plaza', 'Heena Arcade', 1.6, 200, 'Cover + Glass + 25W Adapter', 1299, 22, '1 Year Brand Warranty'],
+      ['Royal Cell Point', 'Gunjan', 0.9, 100, 'Shockproof Cover', 499, 20, '1 Year Brand Warranty'],
+      ['Shreeji Mobiles', 'Char Rasta', 2.0, -300, 'Standard Box', 0, 55, '1 Year Brand Warranty'],
+      ['Express Mobile Desk', 'Gunjan', 0.8, 150, 'Back Cover + Glass', 699, 18, '1 Year + 3m Extended'],
+    ];
+
+    function getOffers(p) {
+      if (p.cat === 'repick') return [{ name: 'Daman RePick Dealer', area: 'Nani Daman', dist: 6.2, price: p.price, gift: 'Clear Case', giftVal: 299, eta: 60, war: 'Counter check warranty' }];
+      return MERCHANTS.map(([name, area, dist, diff, gift, giftVal, eta, war]) => ({
+        name, area, dist, price: Math.max(999, p.price + diff), gift, giftVal, eta, war
+      }));
+    }
+
+    function pickDeal(p) {
+      const list = getOffers(p);
+      if (pref === 'lowest') return [...list].sort((a,b) => a.price - b.price)[0];
+      if (pref === 'gift') return [...list].sort((a,b) => b.giftVal - a.giftVal)[0];
+      if (pref === 'fastest') return [...list].sort((a,b) => a.eta - b.eta)[0];
+      if (pref === 'nearby') return [...list].sort((a,b) => a.dist - b.dist)[0];
+      const top = [...list].sort((a,b) => a.price - b.price).slice(0, 3);
+      return top[rotTurn % top.length];
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function renderNav() {
+      const items = [['home','🏠','Home'],['new','📱','New'],['repick','♻️','RePick'],['sell','💰','Sell'],['orders','📦',`Orders${orders.length ? ` (${orders.length})` : ''}`]];
+      document.getElementById('bottomNav').innerHTML = items.map(([k, ic, lbl]) =>
+        `<button type="button" data-tab="${k}" class="flex flex-col items-center gap-0.5 cursor-pointer ${tab === k ? 'text-[#1458DD]' : 'text-[#64748B]'}"><span class="text-lg leading-none">${ic}</span><span>${esc(lbl)}</span></button>`
+      ).join('');
+      document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+    }
+
+    function render() {
+      renderNav();
+      document.getElementById('searchBarWrap').classList.toggle('hidden', tab === 'sell' || tab === 'orders');
+      const body = document.getElementById('appBody');
+
+      if (tab === 'home' || tab === 'new' || tab === 'repick') {
+        const q = query.trim().toLowerCase();
+        const list = PRODUCTS.filter(p => (tab === 'home' || p.cat === tab) && (!q || `${p.brand} ${p.name} ${p.variant}`.toLowerCase().includes(q)));
+        body.innerHTML = `
+          ${tab === 'home' ? `
+            <div class="rounded-3xl bg-gradient-to-br from-[#15243B] via-[#103FA3] to-[#1458DD] text-white p-4 space-y-1.5">
+              <div class="text-[10px] font-extrabold text-[#FFB800] tracking-wider uppercase">Local Electronics Marketplace</div>
+              <div class="text-lg font-extrabold leading-tight">Compare 30+ nearby shop offers cleanly</div>
+              <div class="text-[11px] text-slate-200">1 clean product card • Buy Now or Reserve &amp; Inspect</div>
+              <div class="flex flex-wrap gap-1.5 pt-2 text-[10px] font-bold">
+                <span class="px-2.5 py-1 rounded-full bg-white/15">Under ₹15k</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/15">₹15k–₹25k</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/15">₹25k–₹50k</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/15">₹50k+</span>
+              </div>
+            </div>
+          ` : ''}
+          <div class="grid grid-cols-2 gap-2.5">
+            ${list.map(p => `
+              <button type="button" data-open="${esc(p.id)}" class="text-left bg-white border border-[#E2E8F0] hover:border-[#1458DD] rounded-2xl p-2.5 flex flex-col gap-1 cursor-pointer transition">
+                <div class="h-28 bg-[#F8FAFC] rounded-xl flex items-center justify-center relative p-2">
+                  <img src="${esc(p.img)}" alt="${esc(p.name)}" class="max-h-full max-w-full object-contain" />
+                  ${p.cat === 'repick' ? `<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#FFB800] text-[#172033] text-[9px] font-extrabold">${esc(p.cond)}</span>` : ''}
+                </div>
+                <div class="text-[10px] font-bold text-[#64748B] uppercase">${esc(p.brand)}</div>
+                <div class="text-xs font-extrabold text-[#172033] leading-tight line-clamp-2">${esc(p.name)}</div>
+                <div class="text-[10px] text-[#64748B] truncate">${esc(p.variant)}</div>
+                <div class="text-sm font-extrabold text-[#1458DD] tabular mt-auto">${inr(p.price)}</div>
+                <div class="text-[10px] font-bold text-[#16865B]">${p.shops} local shop${p.shops > 1 ? 's' : ''}</div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPdp(b.dataset.open));
+      } else if (tab === 'sell') {
+        body.innerHTML = `
+          <div class="bg-white border border-[#E2E8F0] rounded-3xl p-4 space-y-3 text-xs">
+            <h2 class="text-base font-extrabold text-[#172033]">Check Your Phone's Value</h2>
+            <p class="text-[#64748B]">Your phone number stays private. Verified nearby shops submit blind offers.</p>
+            <input id="sellModel" value="Motorola G86 Power" class="w-full h-10 px-3 rounded-xl border border-[#CBD5E1] font-semibold" />
+            <select id="sellCond" class="w-full h-10 px-3 rounded-xl border border-[#CBD5E1] bg-white font-semibold">
+              <option value="11200">Pristine (Zero dents, Bill + Box)</option>
+              <option value="9600">Excellent (Light marks)</option>
+              <option value="7800">Everyday (Visible wear)</option>
+            </select>
+            <button id="calcValBtn" type="button" class="w-full h-11 rounded-xl bg-[#1458DD] text-white font-extrabold cursor-pointer">Calculate Estimated Base Price</button>
+            <div id="sellEstBox" class="hidden rounded-2xl bg-[#FFF3D1] border border-[#F3DCA0] p-3.5 space-y-0.5">
+              <div class="text-[11px] font-bold">Estimated Base Price</div>
+              <div id="sellEstVal" class="text-2xl font-extrabold tabular"></div>
+              <div class="text-[11px] text-[#78350F]">Ready for blind dealer bids in ${esc(ZONES[zoneIdx])}.</div>
+            </div>
+          </div>
+        `;
+        document.getElementById('calcValBtn').onclick = () => {
+          document.getElementById('sellEstVal').textContent = inr(document.getElementById('sellCond').value);
+          document.getElementById('sellEstBox').classList.remove('hidden');
+        };
+      } else {
+        body.innerHTML = `
+          <div class="text-sm font-extrabold text-[#172033]">My Orders &amp; Reservations</div>
+          ${orders.length === 0 ? `<div class="bg-white border border-[#E2E8F0] rounded-2xl p-5 text-xs text-[#64748B] text-center">No orders yet. Tap any phone to try <strong>Buy Now</strong> or <strong>Reserve &amp; Inspect</strong>!</div>` :
+          orders.map(o => `
+            <div class="bg-white border border-[#E2E8F0] rounded-2xl p-3.5 space-y-1 text-xs">
+              <div class="flex justify-between items-center"><span class="font-extrabold text-[#1458DD]">${esc(o.id)}</span><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#16865B] text-[10px] font-bold">${esc(o.status)}</span></div>
+              <div class="font-extrabold text-[#172033]">${esc(o.name)}</div>
+              <div class="text-[#64748B]">${esc(o.type)} • ${esc(o.merchant)}</div>
+              <div class="font-extrabold text-sm tabular">${inr(o.price)}</div>
+            </div>
+          `).join('')}
+        `;
+      }
+    }
+
+    function openPdp(id) {
+      selectedProd = PRODUCTS.find(x => x.id === id);
+      if (!selectedProd) return;
+      pref = 'recommended';
+      document.getElementById('pdpSheet').classList.remove('hidden');
+      renderPdp();
+    }
+
+    function renderPdp() {
+      const p = selectedProd;
+      const deal = pickDeal(p);
+      const offers = getOffers(p);
+      const minP = Math.min(...offers.map(o => o.price));
+      document.getElementById('pdpHeadTitle').textContent = p.name;
+      const tabs = [['recommended','Recommended'],['lowest','Lowest'],['gift','Best Gift'],['fastest','Fastest'],['nearby','Nearby']];
+
+      document.getElementById('pdpContent').innerHTML = `
+        <div class="bg-white border border-[#E2E8F0] rounded-3xl p-4 flex items-center justify-center h-48">
+          <img src="${esc(p.img)}" alt="${esc(p.name)}" class="max-h-full max-w-full object-contain" />
+        </div>
+        <div class="space-y-0.5">
+          <div class="text-[11px] font-bold text-[#64748B] uppercase">${esc(p.brand)} • ${esc(p.variant)}</div>
+          <div class="text-xl font-extrabold text-[#172033] tabular">Available from <span class="text-[#1458DD]">${inr(minP)}</span></div>
+          <div class="text-xs text-[#16865B] font-bold">${p.shops} local shops in Vapi • In Stock Today</div>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${tabs.map(([k, lbl]) => `<button type="button" data-ppref="${k}" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold border cursor-pointer ${pref === k ? (k==='gift' ? 'bg-[#FFB800] text-[#172033] border-[#FFB800]' : 'bg-[#1458DD] text-white border-[#1458DD]') : 'bg-white border-[#E2E8F0] text-[#334155]'}">${esc(lbl)}</button>`).join('')}
+        </div>
+        <div class="rounded-3xl border-2 border-[#1458DD] bg-[#EFF5FF]/60 p-4 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-full bg-[#1458DD] text-white text-[10px] font-extrabold uppercase">Matched Deal</span>
+            <button id="rotBtn" type="button" class="text-[11px] font-bold text-[#1458DD] cursor-pointer">↻ Rotate</button>
+          </div>
+          <div class="text-base font-extrabold text-[#172033]">${esc(deal.name)}</div>
+          <div class="text-[#475569]">${esc(deal.area)} • ${deal.dist} km • Delivery ~${deal.eta} min</div>
+          <div class="text-[#16865B] font-bold">Gift: ${esc(deal.gift)} • ${esc(deal.war)}</div>
+          <div class="text-2xl font-extrabold tabular text-[#172033]">${inr(deal.price)}</div>
+          <button id="buyBtn" type="button" class="w-full h-11 rounded-xl bg-[#1458DD] text-white font-extrabold cursor-pointer">Buy Now — ${inr(deal.price)}</button>
+          <button id="holdBtn" type="button" class="w-full h-10 rounded-xl bg-white border-2 border-[#15243B] text-[#15243B] font-extrabold cursor-pointer">Reserve &amp; Inspect</button>
+        </div>
+        <details class="bg-white border border-[#E2E8F0] rounded-2xl p-3 text-xs">
+          <summary class="font-extrabold cursor-pointer">Compare All ${offers.length} Sample Offers</summary>
+          <div class="mt-2 divide-y divide-[#F1F5F9]">
+            ${offers.map(o => `<div class="py-2 flex justify-between"><div><strong>${esc(o.name)}</strong><div class="text-[10px] text-[#64748B]">${o.dist} km • ~${o.eta}m • ${esc(o.gift)}</div></div><strong class="tabular">${inr(o.price)}</strong></div>`).join('')}
+          </div>
+        </details>
+      `;
+      document.querySelectorAll('[data-ppref]').forEach(b => b.onclick = () => { pref = b.dataset.ppref; renderPdp(); });
+      document.getElementById('rotBtn').onclick = () => { rotTurn += 1; renderPdp(); toast('Fair rotation applied to next eligible shop'); };
+      const place = (type) => {
+        const id = `${type==='Buy Now'?'ORD':'VM'}-${Math.floor(10000+Math.random()*89999)}`;
+        orders.unshift({ id, name: p.name, merchant: deal.name, price: deal.price, type, status: 'Confirmed' });
+        document.getElementById('pdpSheet').classList.add('hidden');
+        tab = 'orders';
+        toast(`${type} confirmed: ${id}`);
+        render();
+      };
+      document.getElementById('buyBtn').onclick = () => place('Buy Now');
+      document.getElementById('holdBtn').onclick = () => place('Reserve & Inspect');
+    }
+
+    document.getElementById('zoneBtn').onclick = () => { zoneIdx = (zoneIdx + 1) % ZONES.length; document.getElementById('zoneBtn').textContent = `📍 ${ZONES[zoneIdx]}`; };
+    document.getElementById('searchInput').oninput = e => { query = e.target.value; render(); };
+    document.getElementById('pdpBack').onclick = () => document.getElementById('pdpSheet').classList.add('hidden');
+    render();
+  </script>
+</body>
+</html>
